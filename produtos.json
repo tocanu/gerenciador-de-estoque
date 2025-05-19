@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "nome": "Camiseta Básica",
+    "codigo": "7891234567890",
+    "quantidade": 50,
+    "preco": 49.99,
+    "categoria": "Camisetas"
+  },
+  {
+    "id": 2,
+    "nome": "Calça Jeans",
+    "codigo": "7891234567891",
+    "quantidade": 30,
+    "preco": 159.99,
+    "categoria": "Calças"
+  },
+  {
+    "id": 3,
+    "nome": "Vestido Casual",
+    "codigo": "7891234567892",
+    "quantidade": 20,
+    "preco": 129.99,
+    "categoria": "Vestidos"
+  }
+]
