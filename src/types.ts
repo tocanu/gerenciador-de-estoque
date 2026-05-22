@@ -5,4 +5,5 @@ export interface Product {
   quantity: number;
   price: number;
   category: string;
+  minStock?: number;
 }
