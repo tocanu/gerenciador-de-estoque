@@ -1,5 +1,12 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import type { Product } from './types';
+import {
+  filterProducts,
+  getCategories,
+  nextProductId,
+  parseProducts,
+  resolveCategory,
+} from './inventory';
 import { Header } from './components/Header';
 import { StatsBar } from './components/StatsBar';
 import { SearchBar } from './components/SearchBar';
@@ -18,13 +25,19 @@ const INITIAL_PRODUCTS: Product[] = [
 ];
 
 export default function App() {
-  const [darkMode, setDarkMode] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => {
+    try {
+      return localStorage.getItem('darkMode') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  // shortcut: single-browser localStorage (~5MB), move to API/DB when multi-device sync is needed
   const [products, setProducts] = useState<Product[]>(() => {
     try {
-      const saved = localStorage.getItem('products');
-      return saved ? JSON.parse(saved) : INITIAL_PRODUCTS;
+      return parseProducts(localStorage.getItem('products'), INITIAL_PRODUCTS);
     } catch {
       return INITIAL_PRODUCTS;
     }
@@ -36,9 +49,10 @@ export default function App() {
   const [deleteTarget, setDeleteTarget] = useState<number | undefined>(undefined);
 
   const [toasts, setToasts] = useState<ToastData[]>([]);
+  const nextToastId = useRef(0);
 
   const toast = useCallback((message: string, type: ToastData['type'] = 'success') => {
-    const id = Date.now();
+    const id = ++nextToastId.current;
     setToasts(prev => [...prev, { id, message, type }]);
   }, []);
 
@@ -48,32 +62,34 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
+    try {
+      localStorage.setItem('darkMode', String(darkMode));
+    } catch {
+      // preferência visual não-crítica
+    }
   }, [darkMode]);
 
   useEffect(() => {
-    try { localStorage.setItem('products', JSON.stringify(products)); } catch { /* storage cheio */ }
-  }, [products]);
+    try {
+      localStorage.setItem('products', JSON.stringify(products));
+    } catch {
+      toast('Não foi possível salvar no navegador (armazenamento cheio ou bloqueado).', 'error');
+    }
+  }, [products, toast]);
 
-  const categories = [...new Set(products.map(p => p.category))].sort();
+  const categories = getCategories(products);
+  const activeCategory = resolveCategory(selectedCategory, categories);
+  const filtered = filterProducts(products, searchTerm, activeCategory);
 
-  const filtered = products.filter(p => {
-    const matchSearch =
-      p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.barcode.includes(searchTerm);
-    const matchCat = selectedCategory === null || p.category === selectedCategory;
-    return matchSearch && matchCat;
-  });
-
-  const handleSave = (product: Product) => {
-    const isEdit = products.some(p => p.id === product.id);
-    setProducts(prev =>
-      isEdit
-        ? prev.map(p => p.id === product.id ? product : p)
-        : [...prev, product]
-    );
+  const handleSave = (data: Omit<Product, 'id'>, existingId?: number) => {
+    if (existingId !== undefined) {
+      setProducts(prev => prev.map(p => (p.id === existingId ? { ...data, id: existingId } : p)));
+      toast(`"${data.name}" atualizado.`);
+    } else {
+      setProducts(prev => [...prev, { ...data, id: nextProductId(prev) }]);
+      toast(`"${data.name}" adicionado ao estoque.`);
+    }
     setModalTarget(undefined);
-    toast(isEdit ? `"${product.name}" atualizado.` : `"${product.name}" adicionado ao estoque.`);
   };
 
   const handleDeleteConfirm = () => {
@@ -98,7 +114,7 @@ export default function App() {
         />
         <CategoryFilter
           categories={categories}
-          selected={selectedCategory}
+          selected={activeCategory}
           onChange={setSelectedCategory}
         />
         <ProductTable

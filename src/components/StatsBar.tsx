@@ -1,12 +1,10 @@
 import { Package, Layers, TrendingUp } from 'lucide-react';
 import type { Product } from '../types';
+import { formatBRL } from '../inventory';
 
 interface Props {
   products: Product[];
 }
-
-const fmt = (v: number) =>
-  v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 export function StatsBar({ products }: Props) {
   const cards = [
@@ -23,7 +21,7 @@ export function StatsBar({ products }: Props) {
     {
       icon: TrendingUp,
       label: 'Valor do Estoque',
-      value: fmt(products.reduce((a, p) => a + p.quantity * p.price, 0)),
+      value: formatBRL(products.reduce((a, p) => a + p.quantity * p.price, 0)),
     },
   ];
 
