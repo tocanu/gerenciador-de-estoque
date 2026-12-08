@@ -29,7 +29,7 @@ function isValidProduct(value: unknown): value is Product {
   const p = value as Record<string, unknown>;
   const validMinStock =
     p.minStock === undefined ||
-    (typeof p.minStock === 'number' && Number.isFinite(p.minStock) && p.minStock >= 0);
+    (typeof p.minStock === 'number' && Number.isInteger(p.minStock) && p.minStock >= 0);
 
   return (
     typeof p.id === 'number' &&
@@ -40,7 +40,7 @@ function isValidProduct(value: unknown): value is Product {
     typeof p.category === 'string' &&
     p.category.trim().length > 0 &&
     typeof p.quantity === 'number' &&
-    Number.isFinite(p.quantity) &&
+    Number.isInteger(p.quantity) &&
     p.quantity >= 0 &&
     typeof p.price === 'number' &&
     Number.isFinite(p.price) &&
@@ -123,7 +123,7 @@ export function normalizeProductInput(input: ProductFormInput): Omit<Product, 'i
 
   const quantity = Number(rawQty);
   const price = Number(rawPrice);
-  if (!Number.isFinite(quantity) || quantity < 0 || !Number.isFinite(price) || price < 0) {
+  if (!Number.isInteger(quantity) || quantity < 0 || !Number.isFinite(price) || price < 0) {
     return null;
   }
 
@@ -131,7 +131,7 @@ export function normalizeProductInput(input: ProductFormInput): Omit<Product, 'i
   let minStock: number | undefined;
   if (trimmedMinStock !== '') {
     minStock = Number(trimmedMinStock);
-    if (!Number.isFinite(minStock) || minStock < 0) return null;
+    if (!Number.isInteger(minStock) || minStock < 0) return null;
   }
 
   return {
@@ -142,4 +142,16 @@ export function normalizeProductInput(input: ProductFormInput): Omit<Product, 'i
     price,
     ...(minStock !== undefined && { minStock }),
   };
+}
+
+export function hasDuplicateBarcode(
+  products: Product[],
+  barcode: string,
+  ignoreId?: number,
+): boolean {
+  const normalized = barcode.trim().toLowerCase();
+  if (!normalized) return false;
+  return products.some(
+    p => p.id !== ignoreId && p.barcode.trim().toLowerCase() === normalized,
+  );
 }

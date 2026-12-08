@@ -10,6 +10,7 @@ import {
   sortProducts,
   isLowStock,
   normalizeProductInput,
+  hasDuplicateBarcode,
   formatBRL,
 } from '../src/inventory.ts';
 
@@ -41,6 +42,7 @@ describe('parseProducts', () => {
       { id: 'bad', name: 'Broken' },
       null,
       { id: 9, name: 'Sem preço', barcode: '123', quantity: 2, price: -1, category: 'Outros' },
+      { id: 10, name: 'Fracionado', barcode: '124', quantity: 1.5, price: 10, category: 'Outros' },
     ]);
     assert.deepEqual(parseProducts(raw, SAMPLE), [SAMPLE[0]]);
   });
@@ -129,7 +131,7 @@ describe('isLowStock', () => {
 });
 
 describe('normalizeProductInput', () => {
-  it('rejects whitespace-only names and negative/NaN numbers', () => {
+  it('rejects whitespace-only names, negative/NaN, blank, and fractional stock numbers', () => {
     assert.equal(
       normalizeProductInput({ name: '   ', barcode: '', category: 'Outros', quantity: '1', price: '10', minStock: '' }),
       null,
@@ -148,6 +150,14 @@ describe('normalizeProductInput', () => {
     );
     assert.equal(
       normalizeProductInput({ name: 'Boné', barcode: '', category: 'Outros', quantity: '1', price: '   ', minStock: '' }),
+      null,
+    );
+    assert.equal(
+      normalizeProductInput({ name: 'Boné', barcode: '', category: 'Outros', quantity: '2.5', price: '10', minStock: '' }),
+      null,
+    );
+    assert.equal(
+      normalizeProductInput({ name: 'Boné', barcode: '', category: 'Outros', quantity: '2', price: '10', minStock: '1.5' }),
       null,
     );
   });
@@ -182,6 +192,20 @@ describe('normalizeProductInput', () => {
       minStock: '0',
     });
     assert.equal(normalized?.minStock, 0);
+  });
+});
+
+describe('hasDuplicateBarcode', () => {
+  it('allows blank barcodes', () => {
+    assert.equal(hasDuplicateBarcode(SAMPLE, ''), false);
+    assert.equal(hasDuplicateBarcode(SAMPLE, '   '), false);
+  });
+
+  it('detects existing barcodes on other products and ignores self on edit', () => {
+    assert.equal(hasDuplicateBarcode(SAMPLE, ' 7891234567890 '), true);
+    assert.equal(hasDuplicateBarcode(SAMPLE, '7891234567890', 1), false);
+    assert.equal(hasDuplicateBarcode(SAMPLE, '7891234567890', 2), true);
+    assert.equal(hasDuplicateBarcode(SAMPLE, '7899999999999'), false);
   });
 });
 

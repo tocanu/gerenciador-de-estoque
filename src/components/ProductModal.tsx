@@ -37,11 +37,12 @@ function Field({
 
 interface Props {
   product: Product | null;
+  isDuplicateBarcode: (barcode: string) => boolean;
   onSave: (data: Omit<Product, 'id'>, existingId?: number) => void;
   onClose: () => void;
 }
 
-export function ProductModal({ product, onSave, onClose }: Props) {
+export function ProductModal({ product, isDuplicateBarcode, onSave, onClose }: Props) {
   const isEditing = product !== null;
   const baseId = useId();
   const [error, setError] = useState<string | null>(null);
@@ -87,7 +88,11 @@ export function ProductModal({ product, onSave, onClose }: Props) {
     e.preventDefault();
     const normalized = normalizeProductInput(form);
     if (!normalized) {
-      setError('Preencha um nome válido e valores numéricos maiores ou iguais a zero.');
+      setError('Preencha um nome válido, estoque inteiro e valores maiores ou iguais a zero.');
+      return;
+    }
+    if (isDuplicateBarcode(normalized.barcode)) {
+      setError('Já existe um produto cadastrado com este código de barras.');
       return;
     }
     onSave(normalized, product?.id);
@@ -133,6 +138,7 @@ export function ProductModal({ product, onSave, onClose }: Props) {
           <Field id={`${baseId}-name`} label="Nome do Produto">
             <input
               id={`${baseId}-name`}
+              autoFocus
               required
               value={form.name}
               onChange={e => set('name', e.target.value)}

@@ -31,10 +31,17 @@ npm run dev
 
 Acesse `http://localhost:5173`.
 
+## Testes e verificação
+
+```bash
+npm test
+npm run lint
+```
+
 ## Build de produção
 
 ```bash
 npm run build
 ```
 
-Os arquivos gerados ficam em `dist/`.
+Valida os tipos TypeScript (`tsc -b`) e gera os arquivos em `dist/`.

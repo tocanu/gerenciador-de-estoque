@@ -47,6 +47,7 @@ export function ConfirmModal({ productName, onConfirm, onClose }: Props) {
         <div className="px-6 pb-6 flex gap-3">
           <button
             type="button"
+            autoFocus
             onClick={onClose}
             className="flex-1 py-2.5 text-sm font-semibold rounded-lg border border-gray-200 dark:border-slate-600 text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors"
           >

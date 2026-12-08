@@ -3,6 +3,7 @@ import type { Product } from './types';
 import {
   filterProducts,
   getCategories,
+  hasDuplicateBarcode,
   nextProductId,
   parseProducts,
   resolveCategory,
@@ -69,34 +70,44 @@ export default function App() {
     }
   }, [darkMode]);
 
-  useEffect(() => {
+  const commitProducts = (next: Product[]): boolean => {
+    setProducts(next);
     try {
-      localStorage.setItem('products', JSON.stringify(products));
+      localStorage.setItem('products', JSON.stringify(next));
+      return true;
     } catch {
-      toast('Não foi possível salvar no navegador (armazenamento cheio ou bloqueado).', 'error');
+      toast('Alterado na tela, mas não foi possível salvar no navegador.', 'error');
+      return false;
     }
-  }, [products, toast]);
+  };
 
   const categories = getCategories(products);
   const activeCategory = resolveCategory(selectedCategory, categories);
   const filtered = filterProducts(products, searchTerm, activeCategory);
 
   const handleSave = (data: Omit<Product, 'id'>, existingId?: number) => {
-    if (existingId !== undefined) {
-      setProducts(prev => prev.map(p => (p.id === existingId ? { ...data, id: existingId } : p)));
-      toast(`"${data.name}" atualizado.`);
-    } else {
-      setProducts(prev => [...prev, { ...data, id: nextProductId(prev) }]);
-      toast(`"${data.name}" adicionado ao estoque.`);
+    const next =
+      existingId !== undefined
+        ? products.map(p => (p.id === existingId ? { ...data, id: existingId } : p))
+        : [...products, { ...data, id: nextProductId(products) }];
+
+    if (commitProducts(next)) {
+      toast(
+        existingId !== undefined
+          ? `"${data.name}" atualizado.`
+          : `"${data.name}" adicionado ao estoque.`,
+      );
     }
     setModalTarget(undefined);
   };
 
   const handleDeleteConfirm = () => {
-    const p = products.find(p => p.id === deleteTarget);
-    setProducts(prev => prev.filter(p => p.id !== deleteTarget));
+    const p = products.find(item => item.id === deleteTarget);
+    const next = products.filter(item => item.id !== deleteTarget);
     setDeleteTarget(undefined);
-    if (p) toast(`"${p.name}" removido do estoque.`, 'error');
+    if (commitProducts(next) && p) {
+      toast(`"${p.name}" removido do estoque.`, 'error');
+    }
   };
 
   const deleteProduct = products.find(p => p.id === deleteTarget);
@@ -127,6 +138,7 @@ export default function App() {
       {modalTarget !== undefined && (
         <ProductModal
           product={modalTarget}
+          isDuplicateBarcode={code => hasDuplicateBarcode(products, code, modalTarget?.id)}
           onSave={handleSave}
           onClose={() => setModalTarget(undefined)}
         />
