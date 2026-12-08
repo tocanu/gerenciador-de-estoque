@@ -34,6 +34,8 @@ function Chip({
 }) {
   return (
     <button
+      type="button"
+      aria-pressed={active}
       onClick={onClick}
       className={`px-3.5 py-1 rounded-full text-xs font-semibold transition-colors ${
         active

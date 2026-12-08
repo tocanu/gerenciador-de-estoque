@@ -5,6 +5,5 @@
 @layer base {
   body {
     @apply antialiased;
-    font-family: 'Inter', system-ui, sans-serif;
   }
 }

@@ -19,6 +19,8 @@ export function Header({ darkMode, onToggleDark }: Props) {
         </div>
 
         <button
+          type="button"
+          aria-pressed={darkMode}
           onClick={onToggleDark}
           className="text-hering-100 hover:text-white hover:bg-hering-600 dark:hover:bg-hering-900 p-2 rounded-lg transition-all duration-150"
           aria-label={darkMode ? 'Ativar modo claro' : 'Ativar modo escuro'}

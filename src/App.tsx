@@ -1,5 +1,13 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import type { Product } from './types';
+import {
+  filterProducts,
+  getCategories,
+  hasDuplicateBarcode,
+  nextProductId,
+  parseProducts,
+  resolveCategory,
+} from './inventory';
 import { Header } from './components/Header';
 import { StatsBar } from './components/StatsBar';
 import { SearchBar } from './components/SearchBar';
@@ -18,13 +26,19 @@ const INITIAL_PRODUCTS: Product[] = [
 ];
 
 export default function App() {
-  const [darkMode, setDarkMode] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => {
+    try {
+      return localStorage.getItem('darkMode') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  // shortcut: single-browser localStorage (~5MB), move to API/DB when multi-device sync is needed
   const [products, setProducts] = useState<Product[]>(() => {
     try {
-      const saved = localStorage.getItem('products');
-      return saved ? JSON.parse(saved) : INITIAL_PRODUCTS;
+      return parseProducts(localStorage.getItem('products'), INITIAL_PRODUCTS);
     } catch {
       return INITIAL_PRODUCTS;
     }
@@ -36,9 +50,10 @@ export default function App() {
   const [deleteTarget, setDeleteTarget] = useState<number | undefined>(undefined);
 
   const [toasts, setToasts] = useState<ToastData[]>([]);
+  const nextToastId = useRef(0);
 
   const toast = useCallback((message: string, type: ToastData['type'] = 'success') => {
-    const id = Date.now();
+    const id = ++nextToastId.current;
     setToasts(prev => [...prev, { id, message, type }]);
   }, []);
 
@@ -48,39 +63,51 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
+    try {
+      localStorage.setItem('darkMode', String(darkMode));
+    } catch {
+      // preferência visual não-crítica
+    }
   }, [darkMode]);
 
-  useEffect(() => {
-    try { localStorage.setItem('products', JSON.stringify(products)); } catch { /* storage cheio */ }
-  }, [products]);
+  const commitProducts = (next: Product[]): boolean => {
+    setProducts(next);
+    try {
+      localStorage.setItem('products', JSON.stringify(next));
+      return true;
+    } catch {
+      toast('Alterado na tela, mas não foi possível salvar no navegador.', 'error');
+      return false;
+    }
+  };
 
-  const categories = [...new Set(products.map(p => p.category))].sort();
+  const categories = getCategories(products);
+  const activeCategory = resolveCategory(selectedCategory, categories);
+  const filtered = filterProducts(products, searchTerm, activeCategory);
 
-  const filtered = products.filter(p => {
-    const matchSearch =
-      p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.barcode.includes(searchTerm);
-    const matchCat = selectedCategory === null || p.category === selectedCategory;
-    return matchSearch && matchCat;
-  });
+  const handleSave = (data: Omit<Product, 'id'>, existingId?: number) => {
+    const next =
+      existingId !== undefined
+        ? products.map(p => (p.id === existingId ? { ...data, id: existingId } : p))
+        : [...products, { ...data, id: nextProductId(products) }];
 
-  const handleSave = (product: Product) => {
-    const isEdit = products.some(p => p.id === product.id);
-    setProducts(prev =>
-      isEdit
-        ? prev.map(p => p.id === product.id ? product : p)
-        : [...prev, product]
-    );
+    if (commitProducts(next)) {
+      toast(
+        existingId !== undefined
+          ? `"${data.name}" atualizado.`
+          : `"${data.name}" adicionado ao estoque.`,
+      );
+    }
     setModalTarget(undefined);
-    toast(isEdit ? `"${product.name}" atualizado.` : `"${product.name}" adicionado ao estoque.`);
   };
 
   const handleDeleteConfirm = () => {
-    const p = products.find(p => p.id === deleteTarget);
-    setProducts(prev => prev.filter(p => p.id !== deleteTarget));
+    const p = products.find(item => item.id === deleteTarget);
+    const next = products.filter(item => item.id !== deleteTarget);
     setDeleteTarget(undefined);
-    if (p) toast(`"${p.name}" removido do estoque.`, 'error');
+    if (commitProducts(next) && p) {
+      toast(`"${p.name}" removido do estoque.`, 'error');
+    }
   };
 
   const deleteProduct = products.find(p => p.id === deleteTarget);
@@ -98,7 +125,7 @@ export default function App() {
         />
         <CategoryFilter
           categories={categories}
-          selected={selectedCategory}
+          selected={activeCategory}
           onChange={setSelectedCategory}
         />
         <ProductTable
@@ -111,6 +138,7 @@ export default function App() {
       {modalTarget !== undefined && (
         <ProductModal
           product={modalTarget}
+          isDuplicateBarcode={code => hasDuplicateBarcode(products, code, modalTarget?.id)}
           onSave={handleSave}
           onClose={() => setModalTarget(undefined)}
         />

@@ -14,7 +14,10 @@ interface ContainerProps {
 
 export function ToastContainer({ toasts, onDismiss }: ContainerProps) {
   return (
-    <div className="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none">
+    <div
+      aria-live="polite"
+      className="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none"
+    >
       {toasts.map(t => (
         <ToastItem key={t.id} toast={t} onDismiss={onDismiss} />
       ))}
@@ -38,6 +41,7 @@ function ToastItem({
 
   return (
     <div
+      role="status"
       className={`pointer-events-auto flex items-center gap-3 pl-4 pr-3 py-3 rounded-xl shadow-lg text-sm font-medium border min-w-[240px] max-w-xs
         bg-white dark:bg-slate-800
         ${ok ? 'border-emerald-200 dark:border-emerald-700' : 'border-red-200 dark:border-red-700'}`}
@@ -48,7 +52,9 @@ function ToastItem({
       }
       <span className="flex-1 text-gray-800 dark:text-slate-100">{toast.message}</span>
       <button
+        type="button"
         onClick={() => onDismiss(toast.id)}
+        aria-label="Fechar notificação"
         className="text-gray-300 hover:text-gray-500 dark:hover:text-slate-300 transition-colors"
       >
         <X size={14} />
