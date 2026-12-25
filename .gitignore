@@ -25,3 +25,7 @@ build
 *.njsproj
 *.sln
 *.sw?
+
+# Dados da loja: nunca vão para o GitHub
+dados/
+dados-dev/
