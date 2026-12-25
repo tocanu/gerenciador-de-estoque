@@ -76,7 +76,7 @@ function Produtos({ range }) {
           </table>
         )}
       </div>
-      {sort === 'revenue' && <div className="small muted mt-s">Curva ABC: produtos “A” somam 80% do faturamento — nunca deixe faltar.</div>}
+      {sort === 'revenue' && <div className="small muted mt-s">Curva ABC: produtos “A” somam 80% do faturamento. Não deixe faltar.</div>}
     </>
   );
 }
@@ -107,7 +107,7 @@ function Encalhados() {
                 <td className="strong">{p.name}<div className="small muted">{p.brand}</div></td><td>{p.category}</td><td className="num">{p.stock}</td>
                 <td className="num strong">{brl(p.stock_value)}</td><td>{p.never_sold ? <span className="badge badge-danger">nunca vendeu</span> : date(p.last_sale)}</td>
                 <td className="num"><span className={`badge ${p.idle_days > 120 ? 'badge-danger' : 'badge-warning'}`}>{p.idle_days}</span></td>
-                <td className="num">{p.suggested_discount > 0 ? `${p.suggested_discount}% off → ${brl(p.sale_price * (1 - p.suggested_discount / 100))}` : 'rever exposição'}</td>
+                <td className="num">{p.suggested_discount > 0 ? `${p.suggested_discount}% de desconto, sai por ${brl(p.sale_price * (1 - p.suggested_discount / 100))}` : 'rever exposição'}</td>
                 <td className="actions-cell"><button className="btn btn-sm" onClick={() => nav(`/promocoes?product=${p.id}&discount=${p.suggested_discount}&name=${encodeURIComponent(p.name)}`)}><Tag size={13} />Criar promoção</button></td>
               </tr>
             ))}</tbody>

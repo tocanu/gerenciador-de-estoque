@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Search, Building2, Trash2 } from 'lucide-react';
+import { Plus, Search, Trash2 } from 'lucide-react';
 import { api } from '../api';
 import { Modal, Field, useLoad, useAction, useConfirm, PageHeader, Empty, Loading, Tabs, StatusBadge } from '../components/ui';
 import { brl, date, formatPhone } from '../lib/format';
@@ -110,7 +110,7 @@ export default function Fornecedores() {
         <>
           <div className="row mb"><div className="input-group" style={{ width: 320 }}><Search size={16} className="icon" /><input className="input" placeholder="Buscar fornecedor" value={search} onChange={(e) => setSearch(e.target.value)} /></div></div>
           <div className="card">
-            {loading && !data ? <Loading /> : !data?.length ? <Empty icon={<Building2 size={34} />}>Nenhum fornecedor cadastrado.</Empty> : (
+            {loading && !data ? <Loading /> : !data?.length ? <Empty>Nenhum fornecedor cadastrado.</Empty> : (
               <table className="table">
                 <thead><tr><th>Nome</th><th>Contato</th><th>Telefone</th><th className="num">Compras</th><th className="num">Total comprado</th><th>Última compra</th><th className="num">A pagar</th><th /></tr></thead>
                 <tbody>{data.map((s) => (

@@ -1,22 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  ScanBarcode, Trash2, Minus, Plus, User, Percent, Banknote, QrCode, CreditCard, Receipt, Gift, X, Printer, Lock, UserPlus, Search, TriangleAlert,
-} from 'lucide-react';
+import { ScanBarcode, Trash2, Minus, Plus, X, Printer, UserPlus, Search, TriangleAlert } from 'lucide-react';
 import { api } from '../api';
 import { useApp } from '../App';
 import { Modal, MoneyInput, Field, useToast, useConfirm, AuthorizeModal, Segmented } from '../components/ui';
-import { brl, r2, addDays, today, methodLabel, formatCpf } from '../lib/format';
+import { brl, r2, addDays, today, methodLabel, formatCpf, plural } from '../lib/format';
 import { printHtml, saleReceipt, carne } from '../lib/print';
 import { CustomerForm } from './Clientes';
 
 const METHODS = [
-  { id: 'dinheiro', label: 'Dinheiro', icon: Banknote, key: '1' },
-  { id: 'pix', label: 'Pix', icon: QrCode, key: '2' },
-  { id: 'debito', label: 'Débito', icon: CreditCard, key: '3' },
-  { id: 'credito', label: 'Crédito', icon: CreditCard, key: '4' },
-  { id: 'crediario', label: 'Crediário', icon: Receipt, key: '5' },
-  { id: 'vale', label: 'Vale-troca', icon: Gift, key: '6' },
+  { id: 'dinheiro', label: 'Dinheiro', key: '1' },
+  { id: 'pix', label: 'Pix', key: '2' },
+  { id: 'debito', label: 'Débito', key: '3' },
+  { id: 'credito', label: 'Crédito', key: '4' },
+  { id: 'crediario', label: 'Crediário', key: '5' },
+  { id: 'vale', label: 'Vale-troca', key: '6' },
 ];
 
 function CustomerPicker({ onClose, onPick }) {
@@ -67,7 +65,7 @@ function DiscountModal({ subtotal, current, onClose, onApply }) {
         {mode === 'value'
           ? <MoneyInput autoFocus className="input-lg" value={value} onChange={setValue} onKeyDown={(e) => e.key === 'Enter' && onApply(amount)} />
           : <input autoFocus className="input input-lg num" type="number" value={value} onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && onApply(amount)} />}
-        <div className="muted">Desconto: <b>{brl(amount)}</b> de {brl(subtotal)} → total {brl(subtotal - amount)}</div>
+        <div className="muted">Desconto: <b>{brl(amount)}</b> de {brl(subtotal)}. Total fica {brl(subtotal - amount)}.</div>
       </div>
     </Modal>
   );
@@ -149,7 +147,7 @@ function PaymentModal({ total, customer, settings, onClose, onConfirm, busy }) {
             {METHODS.map((m) => (
               <button key={m.id} className="pay-method" style={method === m.id ? { borderColor: 'var(--primary)', background: 'var(--primary-soft)' } : null}
                 onClick={() => pick(m.id)} disabled={done && m.id !== 'dinheiro'}>
-                <m.icon size={22} />{m.label}<span className="kbd">{m.key}</span>
+                {m.label}<span className="kbd">{m.key}</span>
               </button>
             ))}
           </div>
@@ -163,7 +161,7 @@ function PaymentModal({ total, customer, settings, onClose, onConfirm, busy }) {
                   <button className="btn" onClick={lookupVoucher}>Consultar</button>
                 </div>
               )}
-              {voucher && <div className="small">Saldo do vale: <b>{brl(voucher.balance)}</b>{voucher.customer_name ? ` — ${voucher.customer_name}` : ''}</div>}
+              {voucher && <div className="small">Saldo do vale: <b>{brl(voucher.balance)}</b>{voucher.customer_name ? `, de ${voucher.customer_name}` : ''}</div>}
               {(method !== 'vale' || voucher) && (
                 <Field label={method === 'dinheiro' ? 'Valor recebido' : 'Valor'}>
                   <MoneyInput autoFocus className="input-lg" value={amount} onChange={setAmount} onKeyDown={(e) => e.key === 'Enter' && add()} />
@@ -182,7 +180,7 @@ function PaymentModal({ total, customer, settings, onClose, onConfirm, busy }) {
                   {credit && (
                     <div className="small">
                       Limite: <b>{brl(credit.limit)}</b> · Em aberto: <b>{brl(credit.balance)}</b> · Disponível: <b className={credit.available < r2(amount) ? 'text-danger' : 'text-success'}>{brl(credit.available)}</b>
-                      {credit.overdueCount > 0 && <div className="text-danger strong">Cliente com {credit.overdueCount} parcela(s) em atraso ({credit.maxDaysLate} dias)</div>}
+                      {credit.overdueCount > 0 && <div className="text-danger strong">Cliente com {plural(credit.overdueCount, 'parcela')} em atraso ({credit.maxDaysLate} dias)</div>}
                     </div>
                   )}
                   <div className="grid grid-2" style={{ gap: 10 }}>
@@ -218,12 +216,12 @@ function PaymentModal({ total, customer, settings, onClose, onConfirm, busy }) {
           {change > 0 && (
             <div className="card card-body" style={{ background: 'var(--success-soft)', borderColor: 'transparent' }}>
               <div className="muted">Troco</div>
-              <div style={{ fontSize: 34, fontWeight: 800, color: 'var(--success)' }}>{brl(change)}</div>
+              <div className="big-money text-success">{brl(change)}</div>
               {change > cash && <div className="text-danger small">Troco maior que o recebido em dinheiro.</div>}
             </div>
           )}
           <div className="spacer" />
-          <button className="btn btn-success btn-xl btn-block" disabled={!done || busy || change > cash + 0.001} onClick={confirm}>
+          <button className="btn btn-pay btn-xl btn-block" disabled={!done || busy || change > cash + 0.001} onClick={confirm}>
             {busy ? 'Registrando…' : 'Concluir venda'} <span className="kbd">F10</span>
           </button>
         </div>
@@ -258,11 +256,11 @@ function SaleDone({ sale, settings, onNew }) {
         <button className="btn" onClick={print}><Printer size={16} />Cupom <span className="kbd">Enter</span></button>
         <button className="btn btn-primary" onClick={onNew}>Nova venda <span className="kbd">Esc</span></button>
       </>}>
-      <div className="col" style={{ alignItems: 'center', textAlign: 'center', padding: '10px 0' }}>
+      <div className="col">
         <div className="muted">Total</div>
-        <div style={{ fontSize: 32, fontWeight: 800 }}>{brl(sale.total)}</div>
+        <div className="big-money">{brl(sale.total)}</div>
         {sale.change_amount > 0 && <div className="alert alert-success" style={{ fontSize: 18 }}>Troco: <b>{brl(sale.change_amount)}</b></div>}
-        {sale.installments.length > 0 && <div className="muted">Crediário em {sale.installments.length}x — 1º vencimento {sale.installments[0].due_date.split('-').reverse().join('/')}</div>}
+        {sale.installments.length > 0 && <div className="muted">Crediário em {sale.installments.length}x, 1º vencimento em {sale.installments[0].due_date.split('-').reverse().join('/')}</div>}
       </div>
     </Modal>
   );
@@ -277,12 +275,11 @@ function OpenCashInline({ onOpened }) {
   return (
     <div className="login-page" style={{ background: 'var(--bg)' }}>
       <div className="card login-card">
-        <div className="brand-logo" style={{ width: 46, height: 46, borderRadius: 12 }}><Lock size={22} color="#fff" /></div>
         <h1>Caixa fechado</h1>
         <div className="muted mb">Informe o valor do fundo de troco para abrir o caixa e começar a vender.</div>
         <Field label="Fundo de troco (dinheiro na gaveta)"><MoneyInput autoFocus className="input-lg" value={amount} onChange={setAmount} onKeyDown={(e) => e.key === 'Enter' && open()} /></Field>
         <button className="btn btn-primary btn-lg btn-block mt" onClick={open}>Abrir caixa</button>
-        <div className="mt small muted" style={{ textAlign: 'center' }}><Link to="/caixa">Ver histórico de caixas</Link></div>
+        <div className="mt small"><Link to="/caixa">Ver histórico de caixas</Link></div>
       </div>
     </div>
   );
@@ -435,7 +432,7 @@ export default function PDV() {
                   <span className={`badge ${v.stock > 0 ? 'badge-success' : 'badge-danger'}`}>{v.stock} em estoque</span>
                   <div className="num" style={{ minWidth: 90 }}>
                     {v.promo_price != null && <div className="small muted" style={{ textDecoration: 'line-through' }}>{brl(v.price)}</div>}
-                    <div className="strong">{brl(v.promo_price ?? v.price)}</div>
+                    <div className="strong"><span className={v.promo_price != null ? 'price-tag' : ''}>{brl(v.promo_price ?? v.price)}</span></div>
                   </div>
                 </div>
               ))}
@@ -445,10 +442,9 @@ export default function PDV() {
 
         <div className="card pdv-items">
           {cart.length === 0 ? (
-            <div className="empty" style={{ paddingTop: 80 }}>
-              <ScanBarcode size={56} />
-              <div style={{ fontSize: 16, marginTop: 6 }}>Passe o primeiro produto no leitor</div>
-              <div className="small">ou digite o nome, cor ou tamanho para buscar</div>
+            <div className="pdv-start">
+              <h2>Passe o primeiro produto no leitor</h2>
+              <div className="muted">Sem leitor, digite o nome, a cor ou o tamanho no campo acima.</div>
             </div>
           ) : (
             <table className="table">
@@ -461,7 +457,7 @@ export default function PDV() {
                       <div className="strong">{i.label}</div>
                       <div className="small muted">
                         {i.barcode}
-                        {i.promotion_name && <span className="badge badge-primary" style={{ marginLeft: 6 }}>{i.promotion_name}</span>}
+                        {i.promotion_name && <span className="badge badge-tag" style={{ marginLeft: 6 }}>{i.promotion_name}</span>}
                         {i.stock - i.quantity < 0 && <span className="badge badge-warning" style={{ marginLeft: 6 }}>estoque: {i.stock}</span>}
                       </div>
                     </td>
@@ -488,52 +484,52 @@ export default function PDV() {
           )}
         </div>
         <div className="pdv-shortcuts">
-          <span className="badge"><span className="kbd">F2</span> Buscar produto</span>
-          <span className="badge"><span className="kbd">F4</span> Cliente</span>
-          <span className="badge"><span className="kbd">F6</span> Desconto</span>
-          <span className="badge"><span className="kbd">F10</span> Finalizar</span>
-          <span className="badge"><span className="kbd">Esc</span> Cancelar venda</span>
-          {!isAdmin && <span className="badge">Desconto máximo sem autorização: {settings.max_discount_percent_seller}%</span>}
+          <span><b>F2</b> Buscar</span>
+          <span><b>F4</b> Cliente</span>
+          <span><b>F6</b> Desconto</span>
+          <span><b>F10</b> Finalizar</span>
+          <span><b>Esc</b> Cancelar venda</span>
+          {!isAdmin && <span>Desconto máximo sem autorização: {settings.max_discount_percent_seller}%</span>}
         </div>
       </div>
 
       <div className="pdv-right">
-        <div style={{ padding: 18, borderBottom: '1px solid var(--border)' }}>
+        <div className="pdv-block">
           <div className="row between mb" style={{ marginBottom: 8 }}>
             <div className="strong">Cliente</div>
-            <button className="btn btn-sm" onClick={() => setModal('customer')}><User size={14} />{customer ? 'Trocar' : 'Selecionar'} <span className="kbd">F4</span></button>
+            <button className="btn btn-sm" onClick={() => setModal('customer')}>{customer ? 'Trocar' : 'Selecionar'} <span className="kbd">F4</span></button>
           </div>
           {customer ? (
-            <div className="card card-body" style={{ padding: 12 }}>
+            <div>
               <div className="row between"><div className="strong">{customer.name}</div><button className="btn btn-ghost btn-icon" aria-label="Tirar cliente" onClick={() => setCustomer(null)}><X size={15} /></button></div>
               <div className="small muted">{[formatCpf(customer.cpf), customer.phone].filter(Boolean).join(' · ')}</div>
               {credit && (
                 <div className="small mt-s">
                   Crédito disponível: <b className={credit.available > 0 ? 'text-success' : 'text-danger'}>{brl(credit.available)}</b> de {brl(credit.limit)}
-                  {credit.overdueCount > 0 && <div className="text-danger strong">⚠ {brl(credit.overdueAmount)} em atraso ({credit.maxDaysLate} dias)</div>}
+                  {credit.overdueCount > 0 && <div className="text-danger strong">{brl(credit.overdueAmount)} em atraso ({credit.maxDaysLate} dias)</div>}
                 </div>
               )}
-              {customer.vouchers?.length > 0 && <div className="small mt-s"><Gift size={12} /> Tem vale-troca: {customer.vouchers.map((v) => `${v.code} (${brl(v.balance)})`).join(', ')}</div>}
+              {customer.vouchers?.length > 0 && <div className="small mt-s">Tem vale-troca: {customer.vouchers.map((v) => `${v.code} (${brl(v.balance)})`).join(', ')}</div>}
             </div>
-          ) : <div className="muted small">Venda sem cliente identificado (consumidor).</div>}
+          ) : <div className="muted small">Venda sem cliente identificado.</div>}
         </div>
-        <div style={{ padding: 18, flex: 1 }}>
+        <div className="pdv-block">
           <dl className="kv" style={{ fontSize: 14.5, gap: '10px 16px' }}>
             <dt>Itens / peças</dt><dd>{cart.length} / {pieces}</dd>
             <dt>Subtotal</dt><dd>{brl(subtotal)}</dd>
             {itemsDiscount > 0 && <><dt>Desconto nos itens</dt><dd className="text-danger">-{brl(itemsDiscount)}</dd></>}
-            <dt><button className="btn btn-sm" disabled={!cart.length} onClick={() => setModal('discount')}><Percent size={14} />Desconto <span className="kbd">F6</span></button></dt>
+            <dt><button className="btn btn-sm" disabled={!cart.length} onClick={() => setModal('discount')}>Desconto <span className="kbd">F6</span></button></dt>
             <dd className={discount ? 'text-danger' : 'muted'}>{discount ? '-' + brl(discount) : '—'}</dd>
           </dl>
           {savings > 0.009 && <div className="alert alert-success mt small">O cliente está economizando {brl(savings)} nesta compra.</div>}
-          {lowStock.length > 0 && <div className="alert alert-warning mt small"><TriangleAlert size={16} />{lowStock.length} item(ns) sem saldo suficiente no estoque. Para vender mesmo assim, o administrador precisa liberar.</div>}
+          {lowStock.length > 0 && <div className="alert alert-warning mt small"><TriangleAlert size={16} />{plural(lowStock.length, 'item', 'itens')} sem saldo suficiente no estoque. Para vender mesmo assim, o administrador precisa liberar.</div>}
         </div>
         <div className="pdv-total-box">
-          <div className="muted">Total a pagar</div>
+          <div>Total a pagar</div>
           <div className="pdv-total">{brl(total)}</div>
           <div className="row mt">
-            <button className="btn btn-lg" disabled={!cart.length} onClick={cancelSale}>Cancelar</button>
-            <button className="btn btn-success btn-xl" style={{ flex: 1 }} disabled={!cart.length || total < 0} onClick={() => setModal('pay')}>Finalizar <span className="kbd">F10</span></button>
+            <button className="btn btn-cancel" disabled={!cart.length} onClick={cancelSale}>Cancelar</button>
+            <button className="btn btn-pay btn-xl" style={{ flex: 1 }} disabled={!cart.length || total < 0} onClick={() => setModal('pay')}>Finalizar <span className="kbd">F10</span></button>
           </div>
         </div>
       </div>

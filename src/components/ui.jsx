@@ -1,5 +1,5 @@
 import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useMemo, useRef, useState, useId } from 'react';
-import { X, CircleCheck, TriangleAlert, Info, Inbox } from 'lucide-react';
+import { X, CircleCheck, TriangleAlert, Info } from 'lucide-react';
 import { api } from '../api';
 import { parseMoney } from '../lib/format';
 
@@ -200,17 +200,17 @@ export function Segmented({ options, value, onChange }) {
 }
 
 export function Empty({ icon, children }) {
-  return <div className="empty">{icon || <Inbox size={34} />}<div>{children || 'Nada por aqui ainda.'}</div></div>;
+  return <div className="empty">{icon}<div>{children || 'Nada por aqui ainda.'}</div></div>;
 }
 
-export function Stat({ label, value, foot, icon, trend }) {
+export function Stat({ label, value, foot, trend, lead }) {
   return (
-    <div className="card stat">
-      <div className="stat-label">{icon}{label}</div>
+    <div className={`stat ${lead ? 'lead' : ''}`}>
+      <div className="stat-label">{label}</div>
       <div className="stat-value">{value}</div>
       {(foot || trend != null) && (
         <div className="stat-foot">
-          {trend != null && <span className={trend >= 0 ? 'trend-up' : 'trend-down'}>{trend >= 0 ? '▲' : '▼'} {Math.abs(trend)}% </span>}
+          {trend != null && <span className={trend >= 0 ? 'trend-up' : 'trend-down'}>{trend >= 0 ? '+' : '−'}{Math.abs(trend)}% </span>}
           {foot}
         </div>
       )}

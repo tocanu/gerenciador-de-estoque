@@ -5,7 +5,7 @@ import { api } from '../api';
 import { useApp } from '../App';
 import { Field, useLoad, useAction, useConfirm, PageHeader, Empty, Loading, Tabs, Segmented, DateRange, StatusBadge, Modal, useToast } from '../components/ui';
 import VariantSearch from '../components/VariantSearch';
-import { brl, dateTime, MOVEMENT_LABELS, today, addDays } from '../lib/format';
+import { brl, dateTime, MOVEMENT_LABELS, today, addDays, plural } from '../lib/format';
 
 function Movements() {
   const [range, setRange] = useState({ from: addDays(today(), -30), to: today() });
@@ -73,7 +73,7 @@ function Adjust() {
         <div><b>Entrada:</b> mercadoria que chegou sem passar pelo módulo de Compras.</div>
         <div><b>Saída:</b> peças com defeito, perdas, furtos, uso interno ou devolução ao fornecedor.</div>
         <div><b>Ajustar saldo:</b> quando a contagem física não bate com o sistema. O sistema calcula a diferença e registra no histórico.</div>
-        <div>Toda movimentação fica registrada com data, usuário e motivo — veja em “Auditoria” onde estão as diferenças.</div>
+        <div>Toda movimentação fica registrada com data, usuário e motivo. Veja em “Auditoria” onde estão as diferenças.</div>
       </div>
     </div>
   );
@@ -83,7 +83,7 @@ function Low() {
   const { data, loading } = useLoad('stock.low', {}, []);
   return (
     <div className="card">
-      {loading && !data ? <Loading /> : !data?.length ? <Empty>Nenhum item com estoque baixo. 👏</Empty> : (
+      {loading && !data ? <Loading /> : !data?.length ? <Empty>Nenhum item com estoque baixo.</Empty> : (
         <table className="table">
           <thead><tr><th>Produto</th><th>Marca</th><th>Código</th><th className="num">Estoque</th><th className="num">Mínimo</th><th className="num">Preço</th></tr></thead>
           <tbody>{data.map((v) => (
@@ -132,7 +132,7 @@ function Audit() {
 function VariantHistory({ variant, onClose }) {
   const { data } = useLoad('stock.movements', { variantId: variant.id, limit: 500 }, [variant.id]);
   return (
-    <Modal title={`Histórico — ${variant.product_name} ${[variant.color, variant.size].filter(Boolean).join(' ')}`} onClose={onClose} size="lg">
+    <Modal title={`Histórico de ${variant.product_name} ${[variant.color, variant.size].filter(Boolean).join(' ')}`} onClose={onClose} size="lg">
       {!data ? <Loading /> : (
         <table className="table table-compact">
           <thead><tr><th>Data</th><th>Tipo</th><th className="num">Qtd</th><th className="num">Saldo</th><th>Observação</th><th>Usuário</th></tr></thead>
@@ -175,11 +175,11 @@ function InventoryCount({ id, onBack }) {
     const pending = inv.items.length - counted.length;
     let zero = false;
     if (pending > 0) {
-      zero = await confirm({ title: 'Itens não contados', message: `${pending} item(ns) não foram contados.\n\nDeseja considerar esses itens com estoque ZERO?`, cancelText: 'Manter saldo atual', confirmText: 'Zerar não contados', danger: true });
+      zero = await confirm({ title: 'Itens não contados', message: `${plural(pending, 'item não foi contado', 'itens não foram contados')}.\n\nDeseja considerar esses itens com estoque ZERO?`, cancelText: 'Manter saldo atual', confirmText: 'Zerar não contados', danger: true });
     }
-    if (!(await confirm({ message: `Finalizar o inventário e ajustar ${diffs.length + (zero ? pending : 0)} item(ns) no estoque?`, confirmText: 'Finalizar e ajustar' }))) return;
+    if (!(await confirm({ message: `Finalizar o inventário e ajustar ${plural(diffs.length + (zero ? pending : 0), 'item', 'itens')} no estoque?`, confirmText: 'Finalizar e ajustar' }))) return;
     const r = await run(() => api('inventory.finish', { id, zeroUncounted: zero }));
-    toast.success(`Inventário finalizado. ${r.adjusted} item(ns) ajustado(s).`);
+    toast.success(`Inventário finalizado. ${plural(r.adjusted, 'item ajustado', 'itens ajustados')}.`);
     reload();
   }
 
@@ -187,7 +187,7 @@ function InventoryCount({ id, onBack }) {
   return (
     <>
       <div className="row mb">
-        <button className="btn btn-ghost btn-sm" onClick={onBack}>← Inventários</button>
+        <button className="btn btn-ghost btn-sm" onClick={onBack}>Voltar aos inventários</button>
         <h3>{inv.description}</h3><StatusBadge status={inv.status} />
         <div className="spacer" />
         {open && isAdmin && <button className="btn btn-ghost" onClick={async () => { if (await confirm({ message: 'Cancelar este inventário? Nada será ajustado.', danger: true })) { await api('inventory.cancel', { id }); reload(); } }}>Cancelar inventário</button>}
@@ -202,11 +202,11 @@ function InventoryCount({ id, onBack }) {
       {open && (
         <div className="card card-body mb">
           <div className="row">
-            <div style={{ flex: 1 }}><VariantSearch autoFocus onPick={count} placeholder="Passe cada peça no leitor — cada leitura soma na contagem" /></div>
+            <div style={{ flex: 1 }}><VariantSearch autoFocus onPick={count} placeholder="Passe cada peça no leitor: cada leitura soma na contagem" /></div>
             <div className="qty-control"><button onClick={() => setQtyMode(Math.max(1, qtyMode - 1))}><Minus size={14} /></button><span>{qtyMode}</span><button onClick={() => setQtyMode(qtyMode + 1)}><Plus size={14} /></button></div>
             <span className="small muted">por leitura</span>
           </div>
-          {last && <div className="alert alert-success mt-s small">✔ {last.label} — contado: <b>{last.qty}</b></div>}
+          {last && <div className="alert alert-success mt-s small">{last.label}, contado: <b>{last.qty}</b></div>}
         </div>
       )}
       <div className="row mb"><Segmented value={filter} onChange={setFilter} options={[{ value: '', label: 'Todos' }, { value: 'pending', label: 'Não contados' }, { value: 'diff', label: 'Com diferença' }]} /></div>

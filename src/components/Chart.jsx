@@ -51,7 +51,7 @@ export function Chart({ data, series, height = 240, format = brl }) {
           </div>
         )}
       </div>
-      <div className="chart-x">{data.map((d, i) => <span key={i}>{i % every === 0 ? d.label : ''}</span>)}</div>
+      <div className="chart-x">{data.map((d, i) => <span key={i} className={i % (every * 2) ? 'alt' : ''}>{i % every === 0 ? d.label : ''}</span>)}</div>
     </div>
   );
 }

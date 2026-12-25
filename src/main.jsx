@@ -19,7 +19,7 @@ class ErrorBoundary extends Component {
     return (
       <div className="login-page">
         <div className="card login-card">
-          <h1>Ops, algo deu errado nesta tela</h1>
+          <h1>Esta tela parou de funcionar</h1>
           <div className="alert alert-danger mt mono small">{String(this.state.error.message || this.state.error)}</div>
           <button className="btn btn-primary btn-block mt" onClick={() => { window.location.hash = '#/'; window.location.reload(); }}>Voltar ao início</button>
         </div>

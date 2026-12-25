@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Search, Printer, Ban, RotateCcw, Receipt } from 'lucide-react';
+import { Search, Printer, Ban, RotateCcw } from 'lucide-react';
 import { api } from '../api';
 import { useApp } from '../App';
 import { Modal, Field, useLoad, useAction, PageHeader, Empty, Loading, Tabs, DateRange, StatusBadge, Segmented, useToast } from '../components/ui';
-import { brl, date, dateTime, methodLabel, methodsLabel, today, addDays, r2 } from '../lib/format';
+import { brl, date, dateTime, methodLabel, methodsLabel, today, addDays, r2, plural } from '../lib/format';
 import { printHtml, saleReceipt, carne, voucherReceipt } from '../lib/print';
 
 function ReturnModal({ sale, onClose, onDone }) {
@@ -32,9 +32,9 @@ function ReturnModal({ sale, onClose, onDone }) {
   }
 
   return (
-    <Modal title={`Troca / devolução — venda #${sale.id}`} onClose={onClose} size="lg"
+    <Modal title={`Troca ou devolução da venda ${sale.id}`} onClose={onClose} size="lg"
       footer={<><button className="btn" onClick={onClose}>Cancelar</button><button className="btn btn-primary" disabled={busy || total <= 0} onClick={confirm}>Confirmar ({brl(total)})</button></>}>
-      {limitDays > 0 && daysSince > limitDays && <div className="alert alert-warning mb">Esta venda tem {daysSince} dias — acima do prazo de troca de {limitDays} dias da loja.</div>}
+      {limitDays > 0 && daysSince > limitDays && <div className="alert alert-warning mb">Esta venda tem {daysSince} dias, acima do prazo de troca de {limitDays} dias da loja.</div>}
       <div className="row mb wrap">
         <Segmented value={type} onChange={(t) => { setType(t); if (t === 'troca') setMethod('vale'); }} options={[{ value: 'troca', label: 'Troca' }, { value: 'devolucao', label: 'Devolução' }]} />
       </div>
@@ -102,12 +102,12 @@ export function SaleDetailModal({ id, onClose, onChanged }) {
         <div><div className="muted small">Vendedor</div><div className="strong">{sale.user_name}</div></div>
         <div><div className="muted small">Caixa</div><div className="strong">#{sale.cash_session_id}</div></div>
       </div>
-      {sale.status === 'cancelada' && <div className="alert alert-danger mb">Cancelada em {dateTime(sale.canceled_at)} — {sale.cancel_reason}</div>}
+      {sale.status === 'cancelada' && <div className="alert alert-danger mb">Cancelada em {dateTime(sale.canceled_at)}: {sale.cancel_reason}</div>}
       <table className="table table-compact">
         <thead><tr><th>Produto</th><th className="num">Qtd</th><th className="num">Preço</th><th className="num">Desconto</th><th className="num">Total</th>{isAdmin && <th className="num">Custo</th>}</tr></thead>
         <tbody>{sale.items.map((i) => (
           <tr key={i.id}>
-            <td>{i.description}{i.returned_qty > 0 && <span className="badge badge-warning" style={{ marginLeft: 6 }}>{i.returned_qty} devolvido(s)</span>}<div className="small muted">{i.barcode}</div></td>
+            <td>{i.description}{i.returned_qty > 0 && <span className="badge badge-warning" style={{ marginLeft: 6 }}>{plural(i.returned_qty, 'devolvido')}</span>}<div className="small muted">{i.barcode}</div></td>
             <td className="num">{i.quantity}</td><td className="num">{brl(i.unit_price)}</td><td className="num">{i.discount ? brl(i.discount) : '—'}</td>
             <td className="num strong">{brl(i.total)}</td>{isAdmin && <td className="num muted">{brl(i.unit_cost * i.quantity)}</td>}
           </tr>
@@ -123,7 +123,7 @@ export function SaleDetailModal({ id, onClose, onChanged }) {
         {sale.installments.length > 0 && (
           <div>
             <div className="strong" style={{ marginBottom: 6 }}>Parcelas do crediário</div>
-            {sale.installments.map((i) => <div key={i.id} className="row between small"><span>{i.number}/{i.total_numbers} — {date(i.due_date)}</span><span>{brl(i.amount)} <StatusBadge status={i.status} /></span></div>)}
+            {sale.installments.map((i) => <div key={i.id} className="row between small"><span>{i.number}/{i.total_numbers}, {date(i.due_date)}</span><span>{brl(i.amount)} <StatusBadge status={i.status} /></span></div>)}
           </div>
         )}
       </div>
@@ -132,7 +132,7 @@ export function SaleDetailModal({ id, onClose, onChanged }) {
           <div className="strong" style={{ marginBottom: 6 }}>Trocas e devoluções</div>
           {sale.returns.map((r) => (
             <div key={r.id} className="alert alert-info small mt-s">
-              <div>{dateTime(r.created_at)} — <b>{r.type === 'troca' ? 'Troca' : 'Devolução'}</b> de {brl(r.total)} ({methodLabel(r.refund_method)}){r.voucher_code ? ` — vale ${r.voucher_code}` : ''}. {r.reason}
+              <div>{dateTime(r.created_at)}: <b>{r.type === 'troca' ? 'Troca' : 'Devolução'}</b> de {brl(r.total)} ({methodLabel(r.refund_method)}){r.voucher_code ? `, vale ${r.voucher_code}` : ''}. {r.reason}
                 <div>{r.items.map((i) => `${i.description} x${i.quantity}`).join(', ')}</div></div>
             </div>
           ))}
@@ -167,10 +167,10 @@ function SalesList() {
         <div className="input-group" style={{ width: 280 }}><Search size={16} className="icon" /><input className="input" placeholder="Nº da venda, cliente ou produto" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
         <Segmented value={status} onChange={setStatus} options={[{ value: '', label: 'Todas' }, { value: 'concluida', label: 'Concluídas' }, { value: 'cancelada', label: 'Canceladas' }]} />
         <div className="spacer" />
-        <div className="muted">{valid.length} venda(s) · <b>{brl(total)}</b></div>
+        <div className="muted">{plural(valid.length, 'venda')}, <b>{brl(total)}</b></div>
       </div>
       <div className="card">
-        {loading && !data ? <Loading /> : !data?.length ? <Empty icon={<Receipt size={34} />}>Nenhuma venda no período.</Empty> : (
+        {loading && !data ? <Loading /> : !data?.length ? <Empty>Nenhuma venda no período.</Empty> : (
           <div className="table-wrap">
             <table className="table">
               <thead><tr><th>Nº</th><th>Data</th><th>Cliente</th><th>Vendedor</th><th>Pagamento</th><th className="num">Peças</th><th className="num">Desconto</th><th className="num">Total</th><th>Situação</th></tr></thead>

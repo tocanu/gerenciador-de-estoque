@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Plus, Trash2, Truck, PackagePlus } from 'lucide-react';
+import { Plus, Trash2, PackagePlus } from 'lucide-react';
 import { api } from '../api';
 import { Modal, Field, MoneyInput, useLoad, useAction, useConfirm, PageHeader, Empty, Loading, DateRange, StatusBadge, Segmented } from '../components/ui';
 import VariantSearch from '../components/VariantSearch';
-import { brl, date, today, addDays, r2, methodLabel } from '../lib/format';
+import { brl, date, today, addDays, r2, methodLabel, plural } from '../lib/format';
 import { ProductForm } from './Produtos';
 
 function PurchaseForm({ onClose, onSaved }) {
@@ -47,7 +47,7 @@ function PurchaseForm({ onClose, onSaved }) {
       <div className="form-grid mb">
         <Field label="Fornecedor" className="c-5">
           <select className="select" value={f.supplier_id} onChange={set('supplier_id')}>
-            <option value="">— selecione —</option>{(suppliers || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            <option value="">Selecione</option>{(suppliers || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </Field>
         <Field label="Nº da nota fiscal" className="c-3"><input className="input" value={f.invoice_number} onChange={set('invoice_number')} /></Field>
@@ -98,7 +98,7 @@ function PurchaseForm({ onClose, onSaved }) {
               <Field label="1º vencimento" className="span-2"><input type="date" className="input" value={pay.first_due} onChange={(e) => setPay({ ...pay, first_due: e.target.value })} /></Field>
             </div>
           )}
-          <div className="small muted">{pay.mode === 'prazo' ? `Gera ${pay.installments} conta(s) a pagar de ~${brl(total / (pay.installments || 1))}` : 'Registrada como conta já paga.'}</div>
+          <div className="small muted">{pay.mode === 'prazo' ? `Gera ${plural(pay.installments, 'conta')} a pagar de cerca de ${brl(total / (pay.installments || 1))}` : 'Registrada como conta já paga.'}</div>
         </div>
         <div className="card card-body col">
           <div className="strong">Resumo</div>
@@ -158,7 +158,7 @@ function PurchaseDetail({ id, onClose, onChanged }) {
       {p.payables.length > 0 && (
         <div className="mt">
           <div className="strong" style={{ marginBottom: 6 }}>Pagamentos</div>
-          {p.payables.map((b) => <div key={b.id} className="row between small"><span>{b.installment_label || 'Único'} — venc. {date(b.due_date)}</span><span>{brl(b.amount)} <StatusBadge status={b.status} /></span></div>)}
+          {p.payables.map((b) => <div key={b.id} className="row between small"><span>{b.installment_label || 'Único'}, vence em {date(b.due_date)}</span><span>{brl(b.amount)} <StatusBadge status={b.status} /></span></div>)}
         </div>
       )}
     </Modal>
@@ -176,16 +176,16 @@ export default function Compras() {
       <PageHeader title="Compras" sub="Entrada de mercadorias com custo, frete e contas a pagar">
         <button className="btn btn-primary" onClick={() => setCreating(true)}><Plus size={16} />Nova compra</button>
       </PageHeader>
-      <div className="row mb"><DateRange {...range} onChange={setRange} /><div className="spacer" /><span className="muted">{valid.length} compra(s) · <b>{brl(valid.reduce((a, p) => a + p.total, 0))}</b> · {valid.reduce((a, p) => a + p.pieces, 0)} peças</span></div>
+      <div className="row mb"><DateRange {...range} onChange={setRange} /><div className="spacer" /><span className="muted">{plural(valid.length, 'compra')}, <b>{brl(valid.reduce((a, p) => a + p.total, 0))}</b>, {plural(valid.reduce((a, p) => a + p.pieces, 0), 'peça')}</span></div>
       <div className="card">
-        {loading && !data ? <Loading /> : !data?.length ? <Empty icon={<Truck size={34} />}>Nenhuma compra no período.</Empty> : (
+        {loading && !data ? <Loading /> : !data?.length ? <Empty>Nenhuma compra no período.</Empty> : (
           <table className="table">
             <thead><tr><th>Nº</th><th>Data</th><th>Fornecedor</th><th>Nota</th><th className="num">Peças</th><th className="num">Frete</th><th className="num">Total</th><th>Pagamento</th><th>Situação</th></tr></thead>
             <tbody>{data.map((p) => (
               <tr key={p.id} className={`clickable ${p.status !== 'recebida' ? 'dim' : ''}`} onClick={() => setOpen(p.id)}>
                 <td className="strong">#{p.id}</td><td>{date(p.purchase_date)}</td><td>{p.supplier_name || '—'}</td><td>{p.invoice_number || '—'}</td>
                 <td className="num">{p.pieces}</td><td className="num">{p.freight ? brl(p.freight) : '—'}</td><td className="num strong">{brl(p.total)}</td>
-                <td>{p.open_payables > 0 ? <span className="badge badge-warning">{p.open_payables} parcela(s) em aberto</span> : <span className="badge badge-success">Quitada</span>}</td>
+                <td>{p.open_payables > 0 ? <span className="badge badge-warning">{plural(p.open_payables, 'parcela')} em aberto</span> : <span className="badge badge-success">Quitada</span>}</td>
                 <td><StatusBadge status={p.status} /></td>
               </tr>
             ))}</tbody>
