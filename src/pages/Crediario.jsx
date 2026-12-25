@@ -4,7 +4,7 @@ import { Search, MessageCircle, Printer, CreditCard } from 'lucide-react';
 import { api } from '../api';
 import { useApp } from '../App';
 import { Modal, Field, MoneyInput, useLoad, useAction, PageHeader, Empty, Loading, Segmented, Stat, Tabs, useToast } from '../components/ui';
-import { brl, date, r2, daysFromToday, whatsappLink, formatPhone } from '../lib/format';
+import { brl, date, r2, daysFromToday, whatsappLink, formatPhone, plural } from '../lib/format';
 import { printHtml, installmentReceipt } from '../lib/print';
 
 // Recebimento de parcelas (uma ou várias) com juros/multa sugeridos
@@ -15,7 +15,7 @@ export function ReceiveModal({ customerId, customerName, installments, onClose, 
   const [method, setMethod] = useState('dinheiro');
   const [chargeLate, setChargeLate] = useState(true);
   const [rows, setRows] = useState(() => installments.map((i) => ({
-    id: i.id, label: `${i.number}/${i.total_numbers} — venc. ${date(i.due_date)}`, remaining: i.charges.remaining,
+    id: i.id, label: `${i.number}/${i.total_numbers}, vence em ${date(i.due_date)}`, remaining: i.charges.remaining,
     late: r2(i.charges.fee + i.charges.interest), days: i.charges.days, amount: i.charges.remaining,
   })));
   const total = r2(rows.reduce((a, r) => a + r2(r.amount) + (chargeLate ? r.late : 0), 0));
@@ -34,7 +34,7 @@ export function ReceiveModal({ customerId, customerName, installments, onClose, 
   }
 
   return (
-    <Modal title={`Receber crediário — ${customerName}`} onClose={onClose} size="lg"
+    <Modal title={`Receber de ${customerName}`} onClose={onClose} size="lg"
       footer={<><button className="btn" onClick={onClose}>Cancelar</button><button className="btn btn-success" disabled={busy || total <= 0} onClick={confirm}>Receber {brl(total)} e imprimir recibo</button></>}>
       <table className="table table-compact">
         <thead><tr><th>Parcela</th><th className="num">Saldo</th><th className="num">Atraso</th><th className="num">Juros + multa</th><th className="num" style={{ width: 150 }}>Valor a pagar</th></tr></thead>
@@ -93,7 +93,7 @@ function Parcelas() {
             const open = g.items.filter((i) => i.status === 'aberta');
             const due = r2(open.reduce((a, i) => a + i.charges.total, 0));
             const overdue = open.filter((i) => i.charges.days > 0);
-            const msg = `Olá ${g.name.split(' ')[0]}, tudo bem? Aqui é da ${settings.store_name}. Consta em aberto ${overdue.length || open.length} parcela(s) do seu crediário, total de ${brl(due)}. Podemos combinar o pagamento?`;
+            const msg = `Olá ${g.name.split(' ')[0]}, tudo bem? Aqui é da ${settings.store_name}. Consta em aberto ${plural(overdue.length || open.length, 'parcela')} do seu crediário, total de ${brl(due)}. Podemos combinar o pagamento?`;
             return (
               <div key={g.id} className="card">
                 <div className="card-header">

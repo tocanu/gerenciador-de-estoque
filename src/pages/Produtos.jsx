@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Plus, Search, Shirt, Tag, Trash2, Printer, X, Wand2, History } from 'lucide-react';
+import { Plus, Search, Tag, Trash2, Printer, X, Wand2, History } from 'lucide-react';
 import { api } from '../api';
 import { useApp } from '../App';
 import { Modal, Field, MoneyInput, useLoad, useAction, useConfirm, PageHeader, Empty, Loading, Segmented } from '../components/ui';
-import { brl, date, r2, pct, MOVEMENT_LABELS, dateTime } from '../lib/format';
+import { brl, date, r2, pct, MOVEMENT_LABELS, dateTime, plural } from '../lib/format';
 import { printHtml, labelsDoc } from '../lib/print';
 
 const SIZE_PRESETS = {
@@ -124,7 +124,7 @@ export function ProductForm({ id, onClose, onSaved }) {
           </table>
         </div>
       )}
-      {id && <div className="small muted mt-s">Para alterar o estoque de uma variação existente use Estoque → Entrada/Saída/Ajuste (fica registrado no histórico).</div>}
+      {id && <div className="small muted mt-s">Para alterar o estoque de uma variação existente abra Estoque e use Entrada, Saída ou Ajuste. Fica registrado no histórico.</div>}
       <Field label="Observações" className="mt"><input className="input" value={p.notes || ''} onChange={set('notes')} /></Field>
     </Modal>
   );
@@ -140,7 +140,7 @@ export function LabelsModal({ products, onClose }) {
   const total = items.reduce((a, i) => a + (Number(i.copies) || 0), 0);
   return (
     <Modal title="Imprimir etiquetas" onClose={onClose} size="lg"
-      footer={<><button className="btn" onClick={onClose}>Fechar</button><button className="btn btn-primary" disabled={!total} onClick={() => printHtml(labelsDoc(items.filter((i) => i.copies > 0), settings, { mode, ...size }), settings, { thermal: false })}><Printer size={16} />Imprimir {total} etiqueta(s)</button></>}>
+      footer={<><button className="btn" onClick={onClose}>Fechar</button><button className="btn btn-primary" disabled={!total} onClick={() => printHtml(labelsDoc(items.filter((i) => i.copies > 0), settings, { mode, ...size }), settings, { thermal: false })}><Printer size={16} />Imprimir {plural(total, 'etiqueta')}</button></>}>
       <div className="row mb wrap">
         <Segmented value={mode} onChange={setMode} options={[{ value: 'a4', label: 'Folha A4 adesiva' }, { value: 'label', label: 'Impressora de etiquetas' }]} />
         <Field label="Largura (mm)"><input type="number" className="input" style={{ width: 90 }} value={size.width} onChange={(e) => setSize({ ...size, width: Number(e.target.value) })} /></Field>
@@ -164,7 +164,7 @@ export function LabelsModal({ products, onClose }) {
 function HistoryModal({ product, onClose }) {
   const { data } = useLoad('stock.movements', { productId: product.id, limit: 300 }, [product.id]);
   return (
-    <Modal title={`Movimentação — ${product.name}`} onClose={onClose} size="xl">
+    <Modal title={`Movimentação de ${product.name}`} onClose={onClose} size="xl">
       {!data ? <Loading /> : !data.length ? <Empty>Sem movimentações.</Empty> : (
         <table className="table table-compact">
           <thead><tr><th>Data</th><th>Variação</th><th>Tipo</th><th className="num">Qtd</th><th className="num">Saldo</th><th>Observação</th><th>Usuário</th></tr></thead>
@@ -211,7 +211,7 @@ export default function Produtos() {
   const totalPieces = (data || []).reduce((a, p) => a + Math.max(0, p.total_stock), 0);
   return (
     <>
-      <PageHeader title="Produtos" sub={data ? `${data.length} produto(s) · ${totalPieces} peça(s) em estoque` : ''}>
+      <PageHeader title="Produtos" sub={data ? `${plural(data.length, 'produto')}, ${plural(totalPieces, 'peça')} em estoque` : ''}>
         {isAdmin && <button className="btn btn-primary" onClick={() => setEditing({})}><Plus size={16} />Novo produto</button>}
       </PageHeader>
       <div className="row mb wrap">
@@ -222,7 +222,7 @@ export default function Produtos() {
         <Segmented value={filter} onChange={setFilter} options={[{ value: '', label: 'Todos' }, { value: 'low', label: 'Estoque baixo' }, { value: 'zero', label: 'Sem estoque' }]} />
       </div>
       <div className="card">
-        {loading && !data ? <Loading /> : !data?.length ? <Empty icon={<Shirt size={34} />}>Nenhum produto encontrado.{isAdmin && ' Cadastre o primeiro em “Novo produto”.'}</Empty> : (
+        {loading && !data ? <Loading /> : !data?.length ? <Empty>Nenhum produto encontrado.{isAdmin && ' Cadastre o primeiro em “Novo produto”.'}</Empty> : (
           <div className="table-wrap">
             <table className="table">
               <thead><tr><th><Sort k="name">Produto</Sort></th><th><Sort k="brand">Marca / modelo</Sort></th><th><Sort k="category">Categoria</Sort></th><th className="num">Variações</th><th className="num"><Sort k="total_stock">Estoque</Sort></th>{isAdmin && <th className="num"><Sort k="cost_price">Custo</Sort></th>}<th className="num"><Sort k="sale_price">Preço</Sort></th>{isAdmin && <th className="num">Margem</th>}<th>Última venda</th><th /></tr></thead>

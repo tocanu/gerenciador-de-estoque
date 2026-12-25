@@ -4,7 +4,7 @@ import { ArrowLeft, Pencil, MessageCircle, CreditCard, Trash2, Gift } from 'luci
 import { api } from '../api';
 import { useApp } from '../App';
 import { useLoad, useAction, useConfirm, PageHeader, Loading, Tabs, Empty, Stat, StatusBadge } from '../components/ui';
-import { brl, date, dateTime, formatCpf, formatPhone, methodLabel, methodsLabel, whatsappLink } from '../lib/format';
+import { brl, date, dateTime, formatCpf, formatPhone, methodLabel, methodsLabel, whatsappLink, plural } from '../lib/format';
 import { CustomerForm } from './Clientes';
 import { ReceiveModal, ReprintReceipt } from './Crediario';
 import { SaleDetailModal } from './Vendas';
@@ -48,7 +48,7 @@ export default function ClienteDetalhe() {
       </PageHeader>
 
       <div className="grid grid-4 mb">
-        <Stat label="Total comprado" value={brl(c.stats.total)} foot={`${c.stats.qty} compra(s)`} />
+        <Stat label="Total comprado" value={brl(c.stats.total)} foot={plural(c.stats.qty, 'compra')} />
         <Stat label="Ticket médio" value={brl(c.stats.ticket)} foot={c.stats.last ? `Última compra ${date(c.stats.last)}` : 'Nunca comprou'} />
         <div className="card stat">
           <div className="stat-label">Crediário <span className={`badge ${ratingClass}`}>{ratingLabel}</span></div>
@@ -59,7 +59,7 @@ export default function ClienteDetalhe() {
         <div className="card stat">
           <div className="stat-label">Pontualidade</div>
           <div className="stat-value">{cr.onTimeRate == null ? '—' : `${cr.onTimeRate}%`}</div>
-          <div className="stat-foot">{cr.paidCount} parcela(s) pagas · {cr.lateCount} com atraso{cr.avgDelay ? ` (média ${cr.avgDelay} dias)` : ''}</div>
+          <div className="stat-foot">{plural(cr.paidCount, 'parcela paga', 'parcelas pagas')}, {cr.lateCount} com atraso{cr.avgDelay ? ` (média ${cr.avgDelay} dias)` : ''}</div>
           {cr.overdueCount > 0 && <div className="stat-foot text-danger strong">{brl(cr.overdueAmount)} vencido há {cr.maxDaysLate} dias</div>}
         </div>
       </div>
@@ -68,7 +68,7 @@ export default function ClienteDetalhe() {
         <div className="card card-body mb row wrap" style={{ gap: 18 }}>
           {c.favorites.length > 0 && <div><span className="muted small">Costuma comprar: </span>{c.favorites.map((f, i) => <span key={i} className="badge" style={{ marginRight: 4 }}>{f.category || 'Outros'} {f.size ? `tam. ${f.size}` : ''} ({f.qty})</span>)}</div>}
           {c.notes && <div><span className="muted small">Obs.: </span>{c.notes}</div>}
-          {c.vouchers.length > 0 && <div><Gift size={14} /> Vales: {c.vouchers.map((v) => <span key={v.id} className="badge badge-primary" style={{ marginRight: 4 }}>{v.code} — {brl(v.balance)}</span>)}</div>}
+          {c.vouchers.length > 0 && <div><Gift size={14} /> Vales: {c.vouchers.map((v) => <span key={v.id} className="badge badge-primary" style={{ marginRight: 4 }}>{v.code}: {brl(v.balance)}</span>)}</div>}
         </div>
       )}
 

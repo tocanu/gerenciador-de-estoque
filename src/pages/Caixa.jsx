@@ -90,7 +90,7 @@ function CloseModal({ sum, onClose, onDone }) {
         <Field label="Dinheiro contado na gaveta"><MoneyInput autoFocus className="input-lg" value={counted} onChange={setCounted} /></Field>
         {diff != null && (
           <div className={`alert ${Math.abs(diff) < 0.01 ? 'alert-success' : diff < 0 ? 'alert-danger' : 'alert-warning'}`}>
-            {Math.abs(diff) < 0.01 ? 'Caixa confere! ✔' : diff < 0 ? `Faltando ${brl(-diff)}` : `Sobrando ${brl(diff)}`}
+            {Math.abs(diff) < 0.01 ? 'Caixa confere' : diff < 0 ? `Faltando ${brl(-diff)}` : `Sobrando ${brl(diff)}`}
           </div>
         )}
         <Field label="Observações"><input className="input" value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>

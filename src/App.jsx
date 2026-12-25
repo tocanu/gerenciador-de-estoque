@@ -1,9 +1,10 @@
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useState } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import {
-  LayoutDashboard, ShoppingCart, Wallet, Receipt, Shirt, Boxes, Truck, Building2, Landmark, Users, CreditCard,
-  ChartColumn, Tag, Settings, LogOut, Store, Lock, Moon, Sun,
+  LayoutDashboard, Wallet, Receipt, Shirt, Boxes, Truck, Building2, Landmark, Users, CreditCard,
+  ChartColumn, Tag, Settings, LogOut, Lock, LockOpen, Moon, Sun,
 } from 'lucide-react';
+import logo from './assets/hering.png';
 import { api } from './api';
 import { Field, Loading, useConfirm, useToast } from './components/ui';
 import { legacyProducts, markLegacyDone } from './lib/legacy';
@@ -29,9 +30,7 @@ const AppCtx = createContext(null);
 export const useApp = () => useContext(AppCtx);
 
 const NAV = [
-  { section: 'Loja' },
   { to: '/painel', label: 'Painel', icon: LayoutDashboard, admin: true },
-  { to: '/pdv', label: 'Vender (PDV)', icon: ShoppingCart },
   { to: '/caixa', label: 'Caixa', icon: Wallet },
   { to: '/vendas', label: 'Vendas e trocas', icon: Receipt },
   { section: 'Mercadorias' },
@@ -48,12 +47,6 @@ const NAV = [
   { to: '/relatorios', label: 'Relatórios', icon: ChartColumn, admin: true },
   { to: '/configuracoes', label: 'Configurações', icon: Settings, admin: true },
 ];
-
-const TITLES = {
-  '/painel': 'Painel do dono', '/pdv': 'Frente de caixa', '/caixa': 'Caixa', '/vendas': 'Vendas e trocas', '/produtos': 'Produtos',
-  '/estoque': 'Estoque', '/compras': 'Compras', '/fornecedores': 'Fornecedores', '/promocoes': 'Promoções', '/clientes': 'Clientes',
-  '/crediario': 'Crediário', '/financeiro': 'Financeiro', '/relatorios': 'Relatórios', '/configuracoes': 'Configurações',
-};
 
 function Login({ status, onLogged }) {
   const setup = status.needsSetup;
@@ -72,18 +65,18 @@ function Login({ status, onLogged }) {
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   }
   return (
-    <div className="login-page">
-      <form className="card login-card" onSubmit={submit}>
-        <div className="brand-logo" style={{ width: 46, height: 46, borderRadius: 12 }}><Store size={24} color="#fff" /></div>
-        <h1>{setup ? 'Bem-vindo!' : status.storeName}</h1>
-        <div className="muted" style={{ marginBottom: 20 }}>{setup ? 'Vamos configurar sua loja. Crie o usuário administrador.' : 'Entre com seu usuário para continuar.'}</div>
-        <div className="col" style={{ gap: 12 }}>
-          {setup && <Field label="Nome da loja"><input className="input" required autoFocus value={form.storeName} onChange={set('storeName')} /></Field>}
-          {setup && <Field label="Seu nome"><input className="input" required value={form.name} onChange={set('name')} /></Field>}
-          <Field label="Usuário"><input className="input" required autoFocus={!setup} value={form.username} onChange={set('username')} /></Field>
-          <Field label="Senha"><input className="input" type="password" required value={form.password} onChange={set('password')} /></Field>
-          {setup && <Field label="Repita a senha"><input className="input" type="password" required value={form.password2} onChange={set('password2')} /></Field>}
-          {error && <div className="alert alert-danger">{error}</div>}
+    <div className="entry">
+      <div className="entry-brand"><img src={logo} width="230" height="181" alt="" /><b translate="no">Hering</b><span>Gerenciador de Estoque</span></div>
+      <form onSubmit={submit}>
+        <h1>{setup ? 'Configurar a loja' : status.storeName}</h1>
+        <div className="muted" style={{ marginBottom: 20 }}>{setup ? 'Crie o usuário do dono. Ele tem acesso a tudo e cadastra os vendedores.' : 'Entre com seu usuário para continuar.'}</div>
+        <div className="col" style={{ gap: 14 }}>
+          {setup && <Field label="Nome da loja"><input className="input" name="store" autoComplete="organization" required autoFocus value={form.storeName} onChange={set('storeName')} /></Field>}
+          {setup && <Field label="Seu nome"><input className="input" name="name" autoComplete="name" required value={form.name} onChange={set('name')} /></Field>}
+          <Field label="Usuário"><input className="input" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required autoFocus={!setup} value={form.username} onChange={set('username')} /></Field>
+          <Field label="Senha"><input className="input" name="password" autoComplete={setup ? 'new-password' : 'current-password'} type="password" required value={form.password} onChange={set('password')} /></Field>
+          {setup && <Field label="Repita a senha"><input className="input" name="password2" autoComplete="new-password" type="password" required value={form.password2} onChange={set('password2')} /></Field>}
+          {error && <div className="alert alert-danger" role="alert">{error}</div>}
           <button className="btn btn-primary btn-lg btn-block" disabled={busy}>{setup ? 'Criar e entrar' : 'Entrar'}</button>
         </div>
       </form>
@@ -103,40 +96,35 @@ function Layout({ children }) {
     localStorage.setItem('darkMode', String(!dark));
     setDark(!dark);
   }
+  // No celular o menu desliza: traz o item aberto para a vista.
+  useEffect(() => { document.querySelector('.nav-link.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [base]);
   return (
     <div className="app">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-logo"><Store size={19} color="#fff" /></div>
-          <div><div className="brand-name">Hering</div><div className="brand-store">{settings.store_name}</div></div>
+          <img src={logo} width="42" height="33" alt="" />
+          <div className="brand-text">
+          <div className="brand-name" translate="no">Hering</div>
+          <div className="brand-store" title={settings.store_name}>{settings.store_name}</div>
+          </div>
         </div>
+        <NavLink to="/pdv" className="sell-link">Vender</NavLink>
+        <NavLink to="/caixa" className="cash-link" title={cash ? 'Caixa aberto' : 'Caixa fechado'}>{cash ? <LockOpen size={15} /> : <Lock size={15} />}<span className="nav-label">{cash ? 'Caixa aberto' : 'Caixa fechado'}</span></NavLink>
         {NAV.filter((n) => isAdmin || !n.admin).map((n, i) => n.section
-          ? <div key={i} className="nav-section">{n.section}</div>
+          ? <div key={i} className="nav-section" />
           : (
-            <NavLink key={n.to} to={n.to} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-              <n.icon size={18} />{n.label}
+            <NavLink key={n.to} to={n.to} title={n.label} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+              <n.icon size={18} /><span className="nav-label">{n.label}</span>
               {n.badge === 'overdue' && overdueCount > 0 && <span className="nav-badge">{overdueCount}</span>}
             </NavLink>
           ))}
         <div className="sidebar-footer">
-          <div className="user-chip">
-            <div className="user-avatar">{user.name.slice(0, 2).toUpperCase()}</div>
-            <div style={{ minWidth: 0 }}><div className="strong" style={{ fontSize: 13 }}>{user.name}</div><div style={{ fontSize: 11.5, color: 'var(--sidebar-text)' }}>{isAdmin ? 'Administrador' : 'Vendedor'}</div></div>
-          </div>
-          <button className="nav-link" style={{ width: '100%', border: 0, background: 'none', cursor: 'pointer' }} onClick={logout}><LogOut size={18} />Sair</button>
+          <div className="sidebar-user"><b title={user.name}>{user.name}</b><span>{isAdmin ? 'Administrador' : 'Vendedor'}</span></div>
+          <button className="rail-btn" onClick={toggleDark} title={dark ? 'Usar tema claro' : 'Usar tema escuro'} aria-label={dark ? 'Usar tema claro' : 'Usar tema escuro'}>{dark ? <Sun size={18} /> : <Moon size={18} />}</button>
+          <button className="rail-btn" onClick={logout} title="Sair" aria-label="Sair"><LogOut size={18} /></button>
         </div>
       </aside>
       <div className="main">
-        <header className="topbar">
-          <div className="topbar-title">{TITLES[base] || 'Estoque'}</div>
-          <div className="topbar-right">
-            {cash
-              ? <NavLink to="/caixa" className="badge badge-success" style={{ padding: '5px 10px' }}>● Caixa aberto</NavLink>
-              : <NavLink to="/caixa" className="badge badge-danger" style={{ padding: '5px 10px' }}><Lock size={12} /> Caixa fechado</NavLink>}
-            <span className="muted small">{new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}</span>
-            <button className="btn btn-ghost btn-icon" onClick={toggleDark} title={dark ? 'Usar tema claro' : 'Usar tema escuro'} aria-label={dark ? 'Usar tema claro' : 'Usar tema escuro'}>{dark ? <Sun size={18} /> : <Moon size={18} />}</button>
-          </div>
-        </header>
         <div className={`content ${flush ? 'flush' : ''}`}><Suspense fallback={<Loading />}>{children}</Suspense></div>
       </div>
     </div>

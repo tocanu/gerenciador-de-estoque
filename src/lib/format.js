@@ -73,3 +73,5 @@ export const whatsappLink = (phone, text = '') => {
   return d ? `https://wa.me/55${d}?text=${encodeURIComponent(text)}` : null;
 };
 export const bytes = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`);
+
+export const plural = (n, one, many = `${one}s`) => `${Number(n).toLocaleString('pt-BR')} ${Number(n) === 1 ? one : many}`;

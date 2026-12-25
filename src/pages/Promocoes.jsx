@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, Tag, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { api } from '../api';
 import { useApp } from '../App';
 import { Modal, Field, MoneyInput, useLoad, useAction, useConfirm, PageHeader, Empty, Loading, Segmented } from '../components/ui';
@@ -30,7 +30,7 @@ function PromoForm({ initial, onClose, onSaved }) {
               <option value="">—</option>
               {p.scope === 'category' && options?.categories.map((c) => <option key={c}>{c}</option>)}
               {p.scope === 'brand' && options?.brands.map((c) => <option key={c}>{c}</option>)}
-              {p.scope === 'product' && products?.map((c) => <option key={c.id} value={c.id}>{c.name} — {brl(c.sale_price)}</option>)}
+              {p.scope === 'product' && products?.map((c) => <option key={c.id} value={c.id}>{c.name}, {brl(c.sale_price)}</option>)}
             </select>
           </Field>
         )}
@@ -59,7 +59,7 @@ export default function Promocoes() {
         {isAdmin && <button className="btn btn-primary" onClick={() => setEditing({})}><Plus size={16} />Nova promoção</button>}
       </PageHeader>
       <div className="card">
-        {loading && !data ? <Loading /> : !data?.length ? <Empty icon={<Tag size={34} />}>Nenhuma promoção cadastrada.</Empty> : (
+        {loading && !data ? <Loading /> : !data?.length ? <Empty>Nenhuma promoção cadastrada.</Empty> : (
           <table className="table">
             <thead><tr><th>Promoção</th><th>Desconto</th><th>Aplica em</th><th>Período</th><th>Situação</th><th /></tr></thead>
             <tbody>{data.map((p) => {

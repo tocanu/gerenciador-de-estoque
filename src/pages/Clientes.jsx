@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { UserPlus, Search, Users } from 'lucide-react';
+import { UserPlus, Search } from 'lucide-react';
 import { api } from '../api';
 import { useApp } from '../App';
 import { Modal, Field, MoneyInput, useLoad, useAction, PageHeader, Empty, Loading, Segmented } from '../components/ui';
@@ -60,7 +60,7 @@ export default function Clientes() {
         ]} />
       </div>
       <div className="card">
-        {loading && !data ? <Loading /> : !data?.length ? <Empty icon={<Users size={34} />}>Nenhum cliente encontrado.</Empty> : (
+        {loading && !data ? <Loading /> : !data?.length ? <Empty>Nenhum cliente encontrado.</Empty> : (
           <div className="table-wrap">
             <table className="table">
               <thead><tr><th>Nome</th><th>CPF</th><th>Telefone</th><th>Aniversário</th><th>Última compra</th><th className="num">Total comprado</th><th className="num">Em aberto</th><th className="num">Atrasado</th><th className="num">Limite</th></tr></thead>
